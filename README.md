@@ -214,6 +214,3 @@ DEEPSEEK_API_KEY=你的 API Key
 - `docs/StudyMate_AI_Low_Fidelity_Wireframe.md`
 - `docs/StudyMate_AI_MVP_Tech_Plan.md`
 
-## 简历描述参考
-
-StudyMate AI：面向大学生论文阅读与课程复习的 RAG + Agent 学习助手。独立设计并实现 PDF/TXT/Markdown 资料解析、基于资料的引用问答、论文精读/考试复习/快速理解三类 skill、学习成果沉淀和复习中心，形成从资料输入到理解、追问、复习的完整学习闭环。
