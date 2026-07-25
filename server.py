@@ -151,7 +151,7 @@ def api_build_agent(payload: dict) -> JSONResponse:
             "plan": {
                 "document_name": workspace.plan.document_name,
                 "goal": workspace.plan.goal,
-                "steps": [{"label": s.label, "detail": s.detail, "status": s.status} for s in workspace.plan.steps],
+                "steps": [{"name": s.name, "output": s.output, "status": s.status} for s in workspace.plan.steps],
             },
             "key_points": [{
                 "title": p.title,
@@ -160,8 +160,8 @@ def api_build_agent(payload: dict) -> JSONResponse:
                 "review_question": p.review_question,
                 "source_chunk": p.source_chunk,
             } for p in workspace.key_points],
-            "reading_report": workspace.reading_report or "",
-            "self_test_preview": workspace.self_test_preview or "",
+            "reading_report": workspace.reading_report or {},
+            "message": workspace.message,
         })
     except Exception as exc:
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
