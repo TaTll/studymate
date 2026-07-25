@@ -247,8 +247,10 @@ function buildAgent() {
       if (report.self_checklist && report.self_checklist.length) {
         sections.push('<h3>自检清单</h3><ul>' + report.self_checklist.map(function(s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>');
       }
-      if (report.formula_markdown && report.formula_markdown.length) {
-        sections.push('<h3>关键公式</h3>' + report.formula_markdown.map(function(f) { return '<p>' + esc(f) + '</p>'; }).join(''));
+      if (report.formula_markdown && typeof report.formula_markdown === 'string') {
+        sections.push('<h3>关键公式</h3><div class="report-box">' + esc(report.formula_markdown) + '</div>');
+      } else if (report.formula_markdown && report.formula_markdown.length) {
+        sections.push('<h3>关键公式</h3>' + report.formula_markdown.map(function(f) { return '<p>' + esc(String(f)) + '</p>'; }).join(''));
       }
       if (report.definition_questions && report.definition_questions.length) {
         sections.push('<h3>定义题</h3><ul>' + report.definition_questions.map(function(q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>');
