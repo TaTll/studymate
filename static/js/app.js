@@ -224,33 +224,13 @@ function buildAgent() {
       if (r.error) html += '<p style="color:var(--error)">' + esc(r.error) + '</p>';
       html += '</div>';
       if (r.text) {
-        html += '<div class="section"><h2>分析结果</h2><div class="report-box">' + r.text.replace(/\n/g, '\n') + '</div></div>';
+        html += '<div class="section"><h2>分析结果</h2><div class="report-box">' + renderMarkdown(r.text) + '</div></div>';
       }
       resultEl.innerHTML = html;
-      if (!r.error && r.text) {
-        // Convert markdown-like headings
-        var box = resultEl.querySelector('.report-box');
-        if (box) box.innerHTML = box.textContent
-          .replace(/^# (.+)$/gm, '<h2>$1</h2>')
-          .replace(/^## (.+)$/gm, '<h3>$1</h3>')
-          .replace(/^### (.+)$/gm, '<h4>$1</h4>')
-          .replace(/^- (.+)$/gm, '<li>$1</li>')
-          .replace(/\n{2,}/g, '</p><p>')
-          .replace(/\n/g, '<br>');
-      }
       return;
     }
 
     // Rule mode (论文精读)
-    var stepsHtml = r.plan ? r.plan.steps.map(function (s) {
-      var cls = s.status === '已完成' || s.status === '已确认' ? 'done' : 'wait';
-      return '<div class="step-item"><span class="step-badge ' + cls + '">' + esc(s.status) + '</span> <strong>' + esc(s.name) + '</strong>：' + esc(s.output) + '</div>';
-    }).join('') : '';
-
-    var kpHtml = r.key_points.length ? r.key_points.map(function (p, i) {
-      return '<div class="kp-item"><input type="checkbox" id="kp-' + i + '"><div class="kp-body"><strong>' + esc(p.title) + '</strong><span>' + esc(p.explanation) + '</span></div></div>';
-    }).join('') : '<p>没有提取到知识点。</p>';
-
     var report = r.reading_report;
     var reportHtml = '';
     if (report && report.title) {
@@ -272,7 +252,7 @@ function buildAgent() {
         sections.push('<h3>自检清单</h3><ul>' + report.self_checklist.map(function(s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>');
       }
       if (report.formula_markdown && typeof report.formula_markdown === 'string') {
-        sections.push('<h3>关键公式</h3><div class="report-box">' + esc(report.formula_markdown) + '</div>');
+        sections.push('<h3>关键公式</h3><div class="report-box">' + renderMarkdown(report.formula_markdown) + '</div>');
       } else if (report.formula_markdown && report.formula_markdown.length) {
         sections.push('<h3>关键公式</h3>' + report.formula_markdown.map(function(f) { return '<p>' + esc(String(f)) + '</p>'; }).join(''));
       }
@@ -291,9 +271,7 @@ function buildAgent() {
       reportHtml = sections.length ? '<div class="section"><h2>' + esc(report.title) + '</h2><div class="report-box">' + sections.join('') + '</div></div>' : '';
     }
 
-    resultEl.innerHTML =
-      '<div class="section"><h2>核心知识点</h2><div id="kp-list">' + kpHtml + '</div></div>'
-      + reportHtml;
+    resultEl.innerHTML = reportHtml;
   }).catch(function (err) {
     resultEl.innerHTML = '<div class="card" style="text-align:center;padding:2rem;color:var(--error)">分析失败：' + esc(err.message) + '</div>';
   });
@@ -455,6 +433,31 @@ function esc(s) {
 }
 function escAttr(s) {
   return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+function renderMarkdown(text) {
+  var escaped = esc(text);
+  // Headings
+  escaped = escaped.replace(/^### (.+)$/gm, '<h4>$1</h4>');
+  escaped = escaped.replace(/^## (.+)$/gm, '<h3>$1</h3>');
+  escaped = escaped.replace(/^# (.+)$/gm, '<h2>$1</h2>');
+  // Bold
+  escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // Inline code (LaTeX formulas use backtick)
+  escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // List items
+  escaped = escaped.replace(/^- (.+)$/gm, '<li>$1</li>');
+  escaped = escaped.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+  // Numbered lists
+  escaped = escaped.replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>');
+  escaped = escaped.replace(/(<li>.*<\/li>\n?)+/g, function(m) {
+    return m.indexOf('<ul>') === 0 ? m : '<ol>' + m + '</ol>';
+  });
+  // Double newlines to paragraphs
+  escaped = escaped.replace(/\n\n+/g, '</p><p>');
+  // Single newlines to <br>
+  escaped = escaped.replace(/\n/g, '<br>');
+  return '<p>' + escaped + '</p>';
 }
 
 // ---------------------------------------------------------------------------

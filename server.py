@@ -98,12 +98,11 @@ def api_query(payload: dict) -> JSONResponse:
     question = (payload.get("question") or "").strip()
     document_id = payload.get("document_id")
     top_k = payload.get("top_k", TOP_K)
-    retrieval_mode = payload.get("retrieval_mode", DEFAULT_RETRIEVAL_MODE)
 
     if not question:
         return JSONResponse({"ok": False, "error": "请输入问题。"}, status_code=400)
 
-    result = answer_question(question, document_id=document_id, top_k=top_k, retrieval_mode=retrieval_mode)
+    result = answer_question(question, document_id=document_id, top_k=top_k)
     return JSONResponse({
         "ok": True,
         "answer": result.get("answer", ""),
