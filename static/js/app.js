@@ -66,7 +66,6 @@ function toast(msg, type) {
 // Router
 // ---------------------------------------------------------------------------
 var currentPage = '';
-var renderedPages = {};
 
 function navigate(page) {
   if (page === currentPage) return;
@@ -77,8 +76,7 @@ function navigate(page) {
   var navEl = document.querySelector('[data-page="' + page + '"]');
   if (navEl) navEl.classList.add('active');
   currentPage = page;
-  if (!renderedPages[page]) {
-    renderedPages[page] = true;
+  if (target && target.children.length === 0) {
     if (page === 'home') renderHome();
     else if (page === 'library') renderLibrary();
     else if (page === 'agent') renderAgent();
