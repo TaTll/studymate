@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from src.database import add_card, get_document, list_chunks
+from src.database import get_document, list_chunks
 from src.learning_skills import run_exam_review_skill, run_paper_reading_skill, run_quick_understanding_skill
 
 
@@ -91,7 +91,6 @@ def build_learning_plan(document: dict[str, Any], goal: str) -> LearningPlan:
         AgentStep("学习目标", f"本轮目标是“{goal}”：{goal_focus}", "待确认"),
         AgentStep("学习计划", "按“整体理解 -> 核心知识点 -> 卡片沉淀 -> 自测复习”的顺序推进。", "待执行"),
         AgentStep("知识提取", "从资料片段中提取可复习的独立知识点，并保留来源片段。", "待执行"),
-        AgentStep("复习安排", "将确认后的知识点保存为学习成果，后续进入复习中心标记掌握程度。", "待执行"),
     ]
     return LearningPlan(document_id=document_id, document_name=document_name, goal=goal, steps=steps)
 
@@ -204,24 +203,6 @@ def extract_key_points(document: dict[str, Any], chunks: list[dict[str, Any]], g
         if len(points) >= limit:
             break
     return points
-
-
-def save_key_points_as_cards(document_name: str, key_points: list[KeyPoint]) -> list[int]:
-    card_ids: list[int] = []
-    for point in key_points:
-        card_ids.append(
-            add_card(
-                title=point.title,
-                explanation=point.explanation,
-                example=point.example,
-                review_question=point.review_question,
-                source_document=document_name,
-                source_chunk=point.source_chunk,
-                tags="学习 Agent",
-                generation_method="ai_agent",
-            )
-        )
-    return card_ids
 
 
 def build_review_questions(key_points: list[KeyPoint], limit: int = 3) -> list[str]:

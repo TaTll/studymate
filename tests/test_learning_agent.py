@@ -259,35 +259,6 @@ class LearningAgentTest(unittest.TestCase):
         self.assertIn("行业固定效应", symbol_section)
         self.assertIn("年份固定效应", symbol_section)
 
-    @patch("src.learning_agent.add_card")
-    def test_save_key_points_as_cards_reuses_existing_card_store(self, add_card):
-        add_card.side_effect = [101, 102]
-        points = [
-            learning_agent.KeyPoint(
-                title="RAG",
-                explanation="RAG 先检索证据再生成回答。",
-                example="用户提问论文观点时，系统先找相关段落。",
-                review_question="RAG 如何降低幻觉？",
-                source_chunk=11,
-            ),
-            learning_agent.KeyPoint(
-                title="知识卡片",
-                explanation="知识卡片把长文档拆成复习单元。",
-                example="把论文术语整理成概念卡。",
-                review_question="知识卡片包含哪些字段？",
-                source_chunk=12,
-            ),
-        ]
-
-        card_ids = learning_agent.save_key_points_as_cards("rag_notes.md", points)
-
-        self.assertEqual(card_ids, [101, 102])
-        self.assertEqual(add_card.call_count, 2)
-        first_call = add_card.call_args_list[0].kwargs
-        self.assertEqual(first_call["source_document"], "rag_notes.md")
-        self.assertEqual(first_call["generation_method"], "ai_agent")
-        self.assertEqual(first_call["tags"], "学习 Agent")
-
 
 if __name__ == "__main__":
     unittest.main()

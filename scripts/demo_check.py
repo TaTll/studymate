@@ -33,7 +33,7 @@ def main() -> int:
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             ).fetchall()
         }
-        required_tables = {"documents", "chunks", "knowledge_cards", "settings"}
+        required_tables = {"documents", "chunks", "settings"}
         missing_tables = required_tables - tables
         if missing_tables:
             print(f"[失败] 数据库缺少数据表：{', '.join(sorted(missing_tables))}")
@@ -41,18 +41,16 @@ def main() -> int:
 
         documents = count_rows(connection, "documents")
         chunks = count_rows(connection, "chunks")
-        cards = count_rows(connection, "knowledge_cards")
 
     print("StudyMate AI 演示就绪检查")
     print(f"[通过] 已导入资料：{documents} 份")
     print(f"[通过] 可检索片段：{chunks} 条")
-    print(f"[通过] 知识卡片：{cards} 张")
 
     if documents == 0 or chunks == 0:
         print("[提示] 请先在资料库上传或处理一份资料，再进行 AI 问答演示。")
         return 1
 
-    print("[通过] 可以演示：资料库 -> 学习 Agent -> 学习成果 -> 复习中心")
+    print("[通过] 可以演示：资料库 -> 学习 Agent -> 自由问答")
     return 0
 
 

@@ -182,12 +182,11 @@ selected_points = render_key_points(workspace)
 
 with st.container(border=True):
     st.markdown("### 下一步动作")
-    st.write("确认后的知识点会保存到学习成果，后续可以进入复习中心。")
+    st.write("确认后的知识点会记录到学习报告，可导出或复制使用。")
     action_cols = st.columns([1, 1, 2])
     if action_cols[0].button("保存为学习成果", type="primary", use_container_width=True, disabled=not selected_points):
-        card_ids = learning_agent.save_key_points_as_cards(workspace.plan.document_name, selected_points)
-        st.session_state["agent_saved_card_ids"] = card_ids
-        st.success(f"已保存 {len(card_ids)} 个学习成果。")
+        st.session_state["agent_saved_points"] = selected_points
+        st.success(f"已确认 {len(selected_points)} 个知识点，可复制学习报告内容。")
     if action_cols[1].button("重新选择", use_container_width=True):
         reset_agent_state()
         st.rerun()

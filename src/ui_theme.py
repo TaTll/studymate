@@ -49,8 +49,6 @@ PAGES = [
     ("资料库", "/资料库", "library"),
     ("学习 Agent", "/学习Agent", "agent"),
     ("自由问答", "/AI问答", "chat"),
-    ("学习成果", "/知识卡片", "cards"),
-    ("复习中心", "/复习中心", "review"),
     ("设置", "/设置", "settings"),
 ]
 
@@ -59,8 +57,6 @@ PAGE_FILES = {
     "资料库": "pages/2_资料库.py",
     "学习 Agent": "pages/3_学习Agent.py",
     "自由问答": "pages/3_AI问答.py",
-    "学习成果": "pages/4_知识卡片.py",
-    "复习中心": "pages/5_复习中心.py",
     "设置": "pages/6_设置.py",
 }
 

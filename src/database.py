@@ -14,20 +14,13 @@ LEGACY_LABELS = {
     "澶勭悊涓?": "处理中",
     "宸插畬鎴?": "已完成",
     "澶辫触": "失败",
-    "鏈涔?": "未复习",
-    "涓嶇啛": "不熟",
-    "妯＄硦": "模糊",
-    "宸叉帉鎻?": "已掌握",
     "鍏ㄩ儴": "全部",
     "鑰冪偣澶嶄範": "考点复习",
     "鏃ュ父鐞嗚В": "日常理解",
-    "璇︾粏瑙ｈ": "详细解读",
+    "璇︾粏瑙ｈ?": "详细解读",
     "蹇€熸ā寮?": "快速模式",
     "绮惧噯妯″紡": "精准模式",
 }
-
-AI_CARD_METHODS = ("ai_document", "ai_answer", "ai_agent")
-AI_CARD_METHODS_SQL = "'ai_document', 'ai_answer', 'ai_agent'"
 
 
 def now() -> str:
@@ -81,93 +74,19 @@ def init_db() -> None:
                 created_time TEXT NOT NULL
             );
 
-            CREATE TABLE IF NOT EXISTS knowledge_cards (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL,
-                explanation TEXT NOT NULL,
-                example TEXT,
-                review_question TEXT,
-                source_document TEXT,
-                source_chunk INTEGER,
-                tags TEXT,
-                generation_method TEXT NOT NULL DEFAULT 'manual',
-                mastery_status TEXT NOT NULL DEFAULT '未复习',
-                created_time TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS review_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                card_id INTEGER NOT NULL,
-                review_time TEXT NOT NULL,
-                feedback TEXT NOT NULL,
-                next_priority INTEGER NOT NULL DEFAULT 1,
-                FOREIGN KEY(card_id) REFERENCES knowledge_cards(id)
-            );
-
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
             """
         )
-        _ensure_generation_method_column(conn)
-        _mark_existing_ai_cards(conn)
-        _delete_non_ai_cards(conn)
         _normalize_legacy_labels(conn)
-
-
-def _ensure_generation_method_column(conn: sqlite3.Connection) -> None:
-    columns = {row["name"] for row in conn.execute("PRAGMA table_info(knowledge_cards)").fetchall()}
-    if "generation_method" not in columns:
-        conn.execute("ALTER TABLE knowledge_cards ADD COLUMN generation_method TEXT NOT NULL DEFAULT 'manual'")
-
-
-def _mark_existing_ai_cards(conn: sqlite3.Connection) -> None:
-    conn.execute(
-        """
-        UPDATE knowledge_cards
-        SET generation_method = 'ai_document'
-        WHERE generation_method = 'manual'
-          AND (tags LIKE '%,%' OR tags LIKE '%，%')
-          AND example NOT LIKE '在《%中，这个知识点出现在相关段落里，可结合原文理解。'
-          AND review_question NOT LIKE title || ' 的核心含义是什么？'
-        """
-    )
-    conn.execute(
-        """
-        UPDATE knowledge_cards
-        SET generation_method = 'ai_answer'
-        WHERE generation_method = 'manual'
-          AND tags = 'AI 问答'
-          AND explanation NOT LIKE '基于当前资料，和%'
-        """
-    )
-
-
-def _delete_non_ai_cards(conn: sqlite3.Connection) -> None:
-    conn.execute(
-        f"""
-        DELETE FROM review_logs
-        WHERE card_id IN (
-            SELECT id FROM knowledge_cards
-            WHERE generation_method NOT IN ({AI_CARD_METHODS_SQL})
-        )
-        """
-    )
-    conn.execute(
-        f"""
-        DELETE FROM knowledge_cards
-        WHERE generation_method NOT IN ({AI_CARD_METHODS_SQL})
-        """
-    )
 
 
 def _normalize_legacy_labels(conn: sqlite3.Connection) -> None:
     for old, new in LEGACY_LABELS.items():
         conn.execute("UPDATE documents SET process_status = ? WHERE process_status = ?", (new, old))
-        conn.execute("UPDATE knowledge_cards SET mastery_status = ? WHERE mastery_status = ?", (new, old))
         conn.execute("UPDATE settings SET value = ? WHERE value = ?", (new, old))
-        conn.execute("UPDATE review_logs SET feedback = ? WHERE feedback = ?", (new, old))
 
 
 def execute(query: str, params: Iterable[Any] = ()) -> None:
@@ -220,20 +139,13 @@ def add_chunks(document_id: int, chunks: list[dict[str, Any]]) -> None:
 
 
 def list_documents() -> list[dict[str, Any]]:
-    rows = fetch_all(
-        f"""
-        SELECT d.*, COALESCE(k.card_count, 0) AS card_count
-        FROM documents d
-        LEFT JOIN (
-            SELECT source_document, COUNT(*) AS card_count
-            FROM knowledge_cards
-            WHERE generation_method IN ({AI_CARD_METHODS_SQL})
-            GROUP BY source_document
-        ) k ON k.source_document = d.file_name
-        ORDER BY d.id DESC
-        """
-    )
-    return [dict(row) for row in rows]
+    rows = fetch_all("SELECT * FROM documents ORDER BY id DESC")
+    result = []
+    for row in rows:
+        item = dict(row)
+        item["card_count"] = 0
+        result.append(item)
+    return result
 
 
 def list_chunks(document_id: int | None = None) -> list[dict[str, Any]]:
@@ -255,19 +167,6 @@ def delete_document(document_id: int, remove_file: bool = True) -> bool:
         return False
 
     with get_conn() as conn:
-        card_rows = conn.execute(
-            """
-            SELECT id FROM knowledge_cards
-            WHERE source_document = ?
-              AND generation_method IN ({methods})
-            """.format(methods=AI_CARD_METHODS_SQL),
-            (document["file_name"],),
-        ).fetchall()
-        card_ids = [int(row["id"]) for row in card_rows]
-        if card_ids:
-            placeholders = ",".join("?" for _ in card_ids)
-            conn.execute(f"DELETE FROM review_logs WHERE card_id IN ({placeholders})", card_ids)
-            conn.execute(f"DELETE FROM knowledge_cards WHERE id IN ({placeholders})", card_ids)
         conn.execute("DELETE FROM chunks WHERE document_id = ?", (document_id,))
         conn.execute("DELETE FROM documents WHERE id = ?", (document_id,))
 
@@ -307,67 +206,15 @@ def delete_qa_record(record_id: int) -> bool:
         return cur.rowcount > 0
 
 
-def add_card(
-    title: str,
-    explanation: str,
-    example: str = "",
-    review_question: str = "",
-    source_document: str = "",
-    source_chunk: int | None = None,
-    tags: str = "",
-    mastery_status: str = "未复习",
-    generation_method: str = "manual",
-) -> int:
-    with get_conn() as conn:
-        cur = conn.execute(
-            """
-            INSERT INTO knowledge_cards
-            (title, explanation, example, review_question, source_document, source_chunk, tags, generation_method, mastery_status, created_time)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (title, explanation, example, review_question, source_document, source_chunk, tags, generation_method, mastery_status, now()),
-        )
-        return int(cur.lastrowid)
-
-
-def list_cards(status: str | None = None, keyword: str = "") -> list[dict[str, Any]]:
-    query = "SELECT * FROM knowledge_cards"
-    params: list[Any] = []
-    clauses = [f"generation_method IN ({AI_CARD_METHODS_SQL})"]
-    if status and status != "全部":
-        clauses.append("mastery_status = ?")
-        params.append(status)
-    if keyword:
-        clauses.append("(title LIKE ? OR explanation LIKE ? OR tags LIKE ?)")
-        like = f"%{keyword}%"
-        params.extend([like, like, like])
-    if clauses:
-        query += " WHERE " + " AND ".join(clauses)
-    query += " ORDER BY id DESC"
-    return [dict(row) for row in fetch_all(query, params)]
-
-
-def update_card_status(card_id: int, status: str) -> None:
-    execute("UPDATE knowledge_cards SET mastery_status = ? WHERE id = ?", (status, card_id))
-
-
-def add_review_log(card_id: int, feedback: str, next_priority: int) -> None:
-    execute(
-        "INSERT INTO review_logs (card_id, review_time, feedback, next_priority) VALUES (?, ?, ?, ?)",
-        (card_id, now(), feedback, next_priority),
-    )
-
-
 def get_stats() -> dict[str, int]:
     docs = fetch_one("SELECT COUNT(*) AS c FROM documents")
-    cards = fetch_one(f"SELECT COUNT(*) AS c FROM knowledge_cards WHERE generation_method IN ({AI_CARD_METHODS_SQL})")
-    due = fetch_one(f"SELECT COUNT(*) AS c FROM knowledge_cards WHERE generation_method IN ({AI_CARD_METHODS_SQL}) AND mastery_status != '已掌握'")
-    mastered = fetch_one(f"SELECT COUNT(*) AS c FROM knowledge_cards WHERE generation_method IN ({AI_CARD_METHODS_SQL}) AND mastery_status = '已掌握'")
+    chunks = fetch_one("SELECT COUNT(*) AS c FROM chunks")
+    qa = fetch_one("SELECT COUNT(*) AS c FROM qa_records")
     return {
         "documents": int(docs["c"] if docs else 0),
-        "cards": int(cards["c"] if cards else 0),
-        "due": int(due["c"] if due else 0),
-        "mastered": int(mastered["c"] if mastered else 0),
+        "agent_count": int(docs["c"] if docs else 0),
+        "qa_count": int(qa["c"] if qa else 0),
+        "chunk_count": int(chunks["c"] if chunks else 0),
     }
 
 
@@ -384,4 +231,3 @@ def set_setting_value(key: str, value: str) -> None:
         """,
         (key, value),
     )
-

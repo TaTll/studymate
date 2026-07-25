@@ -12,7 +12,7 @@ st.set_page_config(page_title="自由问答 - StudyMate AI", layout="wide", init
 apply_theme()
 render_sidebar("自由问答")
 
-from src import card_agent, database, llm_client, question_recommender, rag_engine
+from src import database, llm_client, question_recommender, rag_engine
 from src.config import TOP_K
 from src.startup import run_startup_loader
 from src.ui_settings import selected_top_k, top_k_options
@@ -276,11 +276,7 @@ if pending and assistant_wait_slot is not None:
     st.rerun()
 
 if st.session_state.get("last_qa") and st.session_state["last_qa"].get("used_llm"):
-    with st.container(border=True):
-        if st.button("将上一条回答保存为知识卡片", type="primary", disabled=is_generating):
-            last = st.session_state["last_qa"]
-            card_id = card_agent.save_answer_as_card(last["question"], last["answer"], last["citations"])
-            st.success(f"已保存为知识卡片 #{card_id}。")
+    st.caption("回答已基于资料生成，可在右侧查看来源片段。")
 
 with st.container(border=True):
     st.markdown("**最近问答记录**")

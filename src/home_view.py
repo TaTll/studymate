@@ -654,16 +654,15 @@ def render_home() -> None:
             </section>
             <section class="home-stats">
                 {_stat_card('已上传资料', stats['documents'], 'library.svg')}
-                {_stat_card('学习成果', stats['cards'], 'agent.svg')}
-                {_stat_card('今日待复习', stats['due'], 'review.svg')}
-                {_stat_card('已掌握', stats['mastered'], 'home.svg')}
+                {_stat_card('学习 Agent', stats.get('agent_count', 0), 'agent.svg')}
+                {_stat_card('问答记录', stats.get('qa_count', 0), 'review.svg')}
+                {_stat_card('资料片段', stats.get('chunk_count', 0), 'home.svg')}
             </section>
             <section class="home-actions">
                 {_action_card('开始学习 Agent', '按资料类型生成学习路径', '/学习Agent', 'agent.svg', True)}
                 {_action_card('上传资料', '导入 PDF / TXT / Markdown', '/资料库', 'library.svg')}
                 {_action_card('论文精读', '拆解问题、方法与证据', '/学习Agent', 'qa.svg')}
                 {_action_card('自由问答', '围绕资料继续追问', '/AI问答', 'qa.svg')}
-                {_action_card('今日复习', '回到学习成果做自测', '/复习中心', 'review.svg')}
             </section>
         </div>
         """,

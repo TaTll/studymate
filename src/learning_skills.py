@@ -36,7 +36,7 @@ PAPER_SECTIONS = {
     "局限与追问": ["limitation", "future work", "discussion", "局限", "不足", "未来"],
 }
 
-QUICK_CONCEPT_KEYWORDS = ["RAG", "Agent", "Embedding", "Token", "模型", "检索", "引用", "知识卡片", "复习", "资料"]
+QUICK_CONCEPT_KEYWORDS = ["RAG", "Agent", "Embedding", "Token", "模型", "检索", "引用", "复习", "资料"]
 EXAM_REVIEW_KEYWORDS = ["重点", "考点", "定义", "区别", "对比", "公式", "步骤", "原因", "易错", "应用题", "RAG", "Embedding", "向量检索"]
 DEFINITION_MARKERS = ["定义", "概念", "是指", "指的是", "所谓", "通常指", "可以理解为", "称为", "内涵"]
 
@@ -52,7 +52,6 @@ def build_paper_reading_steps(document: dict[str, Any]) -> list[SkillStep]:
         SkillStep("方法拆解", "拆解模型、框架、流程或实验设计，用学生能理解的话解释方法。", "待执行"),
         SkillStep("证据核对", "把论文的结论和实验、数据、基线或案例证据对应起来，避免只看摘要。", "待执行"),
         SkillStep("局限与追问", "标记论文局限、适用边界和后续可追问问题，形成精读后的主动思考。", "待执行"),
-        SkillStep("知识沉淀", "把确认后的研究问题、方法和关键概念保存为学习成果，并进入复习中心。", "待执行"),
     ]
 
 
@@ -75,7 +74,6 @@ def build_quick_understanding_steps(document: dict[str, Any]) -> list[SkillStep]
         SkillStep("概念提取", "提取最影响理解的核心概念，并保留原文依据。", "待执行"),
         SkillStep("阅读路径", "给出先读什么、再读什么、最后追问什么的阅读顺序。", "待执行"),
         SkillStep("继续追问", "生成可继续问 AI 的问题，帮助用户把资料读深一层。", "待执行"),
-        SkillStep("学习成果", "把确认后的核心概念保存为学习成果，后续可进入复习中心。", "待执行"),
     ]
 
 
@@ -97,7 +95,6 @@ def build_exam_review_steps(document: dict[str, Any]) -> list[SkillStep]:
         SkillStep("考点提取", "优先提取定义、区别、步骤、原因和应用场景。", "待确认"),
         SkillStep("题型拆分", "把内容拆成定义题、对比题、应用题和易错点。", "待执行"),
         SkillStep("自测生成", "为高优先级考点生成主动回忆问题。", "待执行"),
-        SkillStep("复习优先级", "按不会/易错/高频概念安排进入复习中心的顺序。", "待执行"),
         SkillStep("学习成果", "把确认后的考点保存为学习成果，后续按掌握状态复习。", "待执行"),
     ]
 
@@ -383,7 +380,7 @@ def _definition_sentence_score(sentence: str) -> int:
 
 def _definition_title(sentence: str) -> str:
     clean = re.sub(r"^(重点|考点|定义题|名词解释)[：:]\s*", "", sentence).strip()
-    known_terms = ["RAG", "Embedding", "向量检索", "关键词检索", "知识卡片", "Agent", "Token", "大数据"]
+    known_terms = ["RAG", "Embedding", "向量检索", "关键词检索", "Agent", "Token", "大数据"]
     for term in known_terms:
         if term.lower() in clean.lower() and any(marker in clean for marker in DEFINITION_MARKERS):
             return term
@@ -430,7 +427,7 @@ def _definition_explanation(title: str, sentence: str) -> str:
 
 
 def _exam_title(sentence: str) -> str:
-    for keyword in ["RAG", "Embedding", "向量检索", "关键词检索", "知识卡片", "Agent"]:
+    for keyword in ["RAG", "Embedding", "向量检索", "关键词检索", "Agent"]:
         if keyword.lower() in sentence.lower():
             return keyword
     if "定义" in sentence:
@@ -474,7 +471,7 @@ def _review_priority(key_points: list[SkillKeyPoint], pitfalls: list[str]) -> li
         priority.append("优先复习易错点，因为它们最容易在考试中造成失分。")
     if key_points:
         priority.append(f"优先复习 {key_points[0].title}，并用主动回忆回答对应自测题。")
-    priority.append("将不会/模糊的学习成果放入复习中心，按掌握状态循环复习。")
+    priority.append("用主动回忆法回答自测题，标记不熟的知识点加强复习。")
     return priority
 
 

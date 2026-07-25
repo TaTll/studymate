@@ -75,7 +75,7 @@ grid_a, grid_b = st.columns(2)
 with grid_a:
     with st.container(border=True):
         st.markdown("### A. 模型连接")
-        st.caption("AI 问答和知识卡片生成都依赖这里的模型连接；未配置时会直接提示错误。")
+        st.caption("AI 问答依赖这里的模型连接；未配置时会直接提示错误。")
         provider = st.selectbox("大模型服务", ["DeepSeek"], index=0)
         api_key = st.text_input(
             "DeepSeek API Key",
