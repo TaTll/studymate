@@ -65,7 +65,7 @@ function toast(msg, type) {
 // ---------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------
-var currentPage = 'home';
+var currentPage = '';
 
 function navigate(page) {
   if (page === currentPage) return;
