@@ -10,7 +10,6 @@ from fastapi.staticfiles import StaticFiles
 from src import database
 from src.config import TOP_K, UPLOAD_DIR
 from src.document_loader import detect_language, load_document
-from src.learning_agent import build_agent_workspace
 from src.learning_modes import DEFAULT_LEARNING_MODE, get_learning_mode_settings, normalize_learning_mode
 from src.llm_client import LLMClient
 from src.question_recommender import recommend_questions
@@ -162,66 +161,28 @@ def api_build_agent(payload: dict) -> JSONResponse:
         llm = LLMClient()
 
         if goal == "快速理解":
-            result = llm.summarize_document(full_text, doc_name)
-            if result.used_llm and result.answer:
-                return JSONResponse({
-                    "ok": True,
-                    "mode": "llm",
-                    "document_name": doc_name,
-                    "goal": goal,
-                    "text": result.answer,
-                    "key_points": [],
-                })
-            else:
-                return JSONResponse({
-                    "ok": True,
-                    "mode": "fallback",
-                    "document_name": doc_name,
-                    "goal": goal,
-                    "text": "未配置 API Key，无法使用大模型进行理解。请在设置页填写 DeepSeek API Key。",
-                    "error": result.error_message,
-                    "key_points": [],
-                })
-
+            result = llm.quick_understanding(full_text, doc_name)
         elif goal == "考试复习":
-            result = llm.extract_terminology(full_text, doc_name)
-            if result.used_llm and result.answer:
-                return JSONResponse({
-                    "ok": True,
-                    "mode": "llm",
-                    "document_name": doc_name,
-                    "goal": goal,
-                    "text": result.answer,
-                    "key_points": [],
-                })
-            else:
-                return JSONResponse({
-                    "ok": True,
-                    "mode": "fallback",
-                    "document_name": doc_name,
-                    "goal": goal,
-                    "text": "未配置 API Key，无法使用大模型进行复习分析。请在设置页填写 DeepSeek API Key。",
-                    "error": result.error_message,
-                    "key_points": [],
-                })
-
+            result = llm.exam_review(full_text, doc_name)
         else:
-            # 论文精读：保留原有 rule-based 逻辑
-            workspace = build_agent_workspace(int(document_id), goal)
+            result = llm.paper_reading(full_text, doc_name)
+
+        if result.used_llm and result.answer:
             return JSONResponse({
                 "ok": True,
-                "mode": "rule",
-                "document_name": workspace.plan.document_name,
-                "goal": workspace.plan.goal,
-                "key_points": [{
-                    "title": p.title,
-                    "explanation": p.explanation,
-                    "example": p.example,
-                    "review_question": p.review_question,
-                    "source_chunk": p.source_chunk,
-                } for p in workspace.key_points],
-                "reading_report": workspace.reading_report or {},
-                "message": workspace.message,
+                "mode": "llm",
+                "document_name": doc_name,
+                "goal": goal,
+                "text": result.answer,
+            })
+        else:
+            return JSONResponse({
+                "ok": True,
+                "mode": "fallback",
+                "document_name": doc_name,
+                "goal": goal,
+                "text": "未配置 API Key，无法使用大模型进行分析。请在设置页填写 DeepSeek API Key。",
+                "error": result.error_message,
             })
 
     except Exception as exc:

@@ -216,60 +216,15 @@ function buildAgent() {
   resultEl.innerHTML = '<div class="card" style="text-align:center;padding:2rem">正在分析，请稍候...</div>';
 
   API.post('/api/agent/build', { document_id: parseInt(docId), goal: goal }).then(function (r) {
-    // LLM mode (快速理解/考试复习): render as text report
-    if (r.mode === 'llm' || r.mode === 'fallback') {
-      var html = '<div class="card" style="text-align:center;padding:1rem;margin-bottom:1rem">';
-      if (r.error) html += '<p style="color:var(--error)">' + esc(r.error) + '</p>';
-      html += '</div>';
-      if (r.text) {
-        html += '<div class="section"><h2>分析结果</h2><div class="report-box">' + renderMarkdown(r.text) + '</div></div>';
-      }
-      resultEl.innerHTML = html;
-      return;
+    var html = '';
+    if (r.error) {
+      html += '<div class="card" style="text-align:center;padding:1rem;margin-bottom:1rem;color:var(--error)">' + esc(r.error) + '</div>';
     }
-
-    // Rule mode (论文精读)
-    var report = r.reading_report;
-    var reportHtml = '';
-    if (report && report.title) {
-      var sections = [];
-      if (report.one_sentence_summary) sections.push('<h3>一句话摘要</h3><p>' + esc(report.one_sentence_summary) + '</p>');
-      if (report.one_sentence_detail) sections.push('<h3>论文一句话</h3><p>' + esc(report.one_sentence_detail) + '</p>');
-      if (report.concepts) {
-        sections.push('<h3>概念</h3>');
-        report.concepts.forEach(function(c) { sections.push('<p><strong>' + esc(c) + '</strong></p>'); });
-      }
-      if (report.short_summary) sections.push('<p>' + esc(report.short_summary) + '</p>');
-      if (report.sections) {
-        Object.keys(report.sections).forEach(function(k) { sections.push('<h3>' + esc(k) + '</h3><p>' + esc(report.sections[k]) + '</p>'); });
-      }
-      if (report.reading_order && report.reading_order.length) {
-        sections.push('<h3>阅读顺序</h3><ol>' + report.reading_order.map(function(s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>');
-      }
-      if (report.self_checklist && report.self_checklist.length) {
-        sections.push('<h3>自检清单</h3><ul>' + report.self_checklist.map(function(s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>');
-      }
-      if (report.formula_markdown && typeof report.formula_markdown === 'string') {
-        sections.push('<h3>关键公式</h3><div class="report-box">' + renderMarkdown(report.formula_markdown) + '</div>');
-      } else if (report.formula_markdown && report.formula_markdown.length) {
-        sections.push('<h3>关键公式</h3>' + report.formula_markdown.map(function(f) { return '<p>' + esc(String(f)) + '</p>'; }).join(''));
-      }
-      if (report.definition_questions && report.definition_questions.length) {
-        sections.push('<h3>定义题</h3><ul>' + report.definition_questions.map(function(q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>');
-      }
-      if (report.comparison_questions && report.comparison_questions.length) {
-        sections.push('<h3>对比题</h3><ul>' + report.comparison_questions.map(function(q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>');
-      }
-      if (report.application_questions && report.application_questions.length) {
-        sections.push('<h3>应用题</h3><ul>' + report.application_questions.map(function(q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>');
-      }
-      if (report.follow_up_questions && report.follow_up_questions.length) {
-        sections.push('<h3>继续追问</h3><ul>' + report.follow_up_questions.map(function(q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>');
-      }
-      reportHtml = sections.length ? '<div class="section"><h2>' + esc(report.title) + '</h2><div class="report-box">' + sections.join('') + '</div></div>' : '';
+    if (r.text) {
+      html += '<div class="section"><h2>分析结果</h2><div class="report-box">' + renderMarkdown(r.text) + '</div></div>';
     }
-
-    resultEl.innerHTML = reportHtml;
+    resultEl.innerHTML = html;
+  }).catch(function (err) {
   }).catch(function (err) {
     resultEl.innerHTML = '<div class="card" style="text-align:center;padding:2rem;color:var(--error)">分析失败：' + esc(err.message) + '</div>';
   });
