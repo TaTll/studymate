@@ -296,11 +296,20 @@ function sendQuestion() {
     var citHtml = '';
     if (r.citations && r.citations.length) {
       var modeLabel = r.mode_text || '';
+      var mainHits = r.citations.filter(function(c) { return !c.is_neighbor; }).length;
+      var nbHits = r.citations.length - mainHits;
+      var nbText = nbHits > 0 ? '（含 ' + nbHits + ' 条邻块扩展）' : '';
       citHtml = '<div style="margin-top:0.75rem;font-size:0.8rem;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:0.5rem">'
-        + '检索：' + esc(modeLabel) + ' | 命中 ' + r.citations.length + ' 条 | Top ' + topK + '</div>';
+        + '检索：' + esc(modeLabel) + ' | 命中 ' + mainHits + ' 条' + nbText + '</div>';
       citHtml += r.citations.map(function (c, i) {
-        var scoreText = c.score !== undefined ? ' [相关度: ' + (typeof c.score === 'number' ? c.score.toFixed(3) : c.score) + ']' : '';
-        return '<div class="citation"><strong>来源 ' + (i + 1) + scoreText + '</strong> '
+        var parts = [];
+        if (c.embedding_score !== undefined) parts.push('语义: ' + c.embedding_score.toFixed(3));
+        if (c.keyword_score !== undefined) parts.push('词频: ' + c.keyword_score.toFixed(3));
+        if (c.score !== undefined && c.embedding_score === undefined) parts.push('相关度: ' + (typeof c.score === 'number' ? c.score.toFixed(3) : c.score));
+        var scoreText = parts.length ? ' [' + parts.join(', ') + ']' : '';
+        var nbClass = c.is_neighbor ? ' style="opacity:0.65;border-left:3px solid var(--primary)"' : '';
+        var nbLabel = c.is_neighbor ? ' [邻块]' : '';
+        return '<div class="citation"' + nbClass + '><strong>来源 ' + (i + 1) + scoreText + nbLabel + '</strong> '
           + esc(c.content ? c.content.substring(0, 200) : '') + ' <em style="color:var(--primary)">(' + esc(c.document_name || '') + ')</em></div>';
       }).join('');
     }

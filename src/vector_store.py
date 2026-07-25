@@ -38,7 +38,6 @@ def vector_dot_score(left: list[float], right: list[float]) -> float:
 @lru_cache(maxsize=1)
 def _load_embedding_model():
     from sentence_transformers import SentenceTransformer
-
     try:
         return SentenceTransformer(EMBEDDING_MODEL, local_files_only=True)
     except Exception:
@@ -54,7 +53,6 @@ def _encode_texts(texts: list[str]) -> list[list[float]]:
 @lru_cache(maxsize=1)
 def _load_reranker_model():
     from sentence_transformers import CrossEncoder
-
     return CrossEncoder(RERANKER_MODEL, local_files_only=True)
 
 
@@ -65,7 +63,6 @@ def warm_up_models(use_reranker: bool = False) -> None:
 
 
 class LocalVectorStore:
-    """Local retrieval layer: embedding recall, reranker sorting, keyword fallback."""
 
     def __init__(self) -> None:
         ensure_directories()
@@ -107,9 +104,18 @@ class LocalVectorStore:
         embedding_hits = self._embedding_search(query, candidates, recall_k)
         if embedding_hits:
             if reranker_enabled:
-                return self._rerank_hits(query, embedding_hits, top_k)
-            return embedding_hits[:top_k]
-        return self._keyword_search(query, candidates, top_k)
+                hits = self._rerank_hits(query, embedding_hits, top_k)
+            else:
+                hits = embedding_hits[:top_k]
+        else:
+            hits = self._keyword_search(query, candidates, top_k)
+
+        hits = self._expand_with_neighbors(hits, candidates, max_expand=6)
+        return hits
+
+    # -----------------------------------------------------------------------
+    # Embedding search with hybrid keyword boosting
+    # -----------------------------------------------------------------------
 
     def _embedding_search(self, query: str, candidates: list[dict[str, Any]], top_k: int) -> list[dict[str, Any]]:
         embedded = [item for item in candidates if item.get("embedding_model") == EMBEDDING_MODEL and item.get("embedding")]
@@ -120,12 +126,27 @@ class LocalVectorStore:
         except Exception:
             return []
 
+        query_tokens = tokenize(query)
         scored = []
         for item in embedded:
-            score = vector_dot_score(query_embedding, item["embedding"])
-            scored.append({self._public_field_key(key): value for key, value in item.items() if key != "embedding"} | {"score": round(score, 4), "retrieval_mode": "embedding"})
+            emb_score = vector_dot_score(query_embedding, item["embedding"])
+            kw_score = keyword_cosine_score(query_tokens, item["content"])
+            hybrid_score = emb_score * 0.55 + kw_score * 0.45
+            scored.append(
+                {self._public_field_key(key): value for key, value in item.items() if key != "embedding"}
+                | {
+                    "score": round(hybrid_score, 4),
+                    "embedding_score": round(emb_score, 4),
+                    "keyword_score": round(kw_score, 4),
+                    "retrieval_mode": "embedding+keyword",
+                }
+            )
         scored.sort(key=lambda item: item["score"], reverse=True)
         return scored[:top_k]
+
+    # -----------------------------------------------------------------------
+    # Reranker
+    # -----------------------------------------------------------------------
 
     def _rerank_hits(self, query: str, hits: list[dict[str, Any]], top_k: int) -> list[dict[str, Any]]:
         if not hits:
@@ -143,7 +164,6 @@ class LocalVectorStore:
             reranked.append(
                 {
                     **hit,
-                    "embedding_score": hit.get("score"),
                     "score": final_score,
                     "rerank_score": final_score,
                     "retrieval_mode": "embedding+reranker",
@@ -153,15 +173,68 @@ class LocalVectorStore:
         reranked.sort(key=lambda item: item["rerank_score"], reverse=True)
         return reranked[:top_k]
 
+    # -----------------------------------------------------------------------
+    # Keyword fallback
+    # -----------------------------------------------------------------------
+
     def _keyword_search(self, query: str, candidates: list[dict[str, Any]], top_k: int) -> list[dict[str, Any]]:
         query_tokens = tokenize(query)
         scored = []
         for item in candidates:
             score = keyword_cosine_score(query_tokens, item["content"])
             if score > 0:
-                scored.append({self._public_field_key(key): value for key, value in item.items() if key != "embedding"} | {"score": round(score, 4), "retrieval_mode": "keyword"})
+                scored.append(
+                    {self._public_field_key(key): value for key, value in item.items() if key != "embedding"}
+                    | {"score": round(score, 4), "retrieval_mode": "keyword"}
+                )
         scored.sort(key=lambda item: item["score"], reverse=True)
         return scored[:top_k]
+
+    # -----------------------------------------------------------------------
+    # Neighbor chunk expansion
+    # -----------------------------------------------------------------------
+
+    def _expand_with_neighbors(self, hits: list[dict[str, Any]], candidates: list[dict[str, Any]], max_expand: int = 6) -> list[dict[str, Any]]:
+        if not hits:
+            return hits
+
+        existing_ids = {str(hit.get("id")) for hit in hits}
+        expanded = list(hits)
+        neighbor_count = 0
+
+        for hit in hits:
+            if neighbor_count >= max_expand:
+                break
+            doc_id = int(hit.get("document_id", 0))
+            chunk_idx = int(hit.get("chunk_index", -1))
+            if chunk_idx < 0:
+                continue
+
+            neighbors = [
+                c for c in candidates
+                if int(c.get("document_id", 0)) == doc_id
+                and int(c.get("chunk_index", -1)) in (chunk_idx - 1, chunk_idx + 1)
+                and str(c.get("id")) not in existing_ids
+            ]
+            for nb in neighbors:
+                if neighbor_count >= max_expand:
+                    break
+                neighbor = {
+                    self._public_field_key(key): value for key, value in nb.items() if key != "embedding"
+                }
+                neighbor["score"] = round(hit.get("score", 0) * 0.6, 4)
+                neighbor["retrieval_mode"] = hit.get("retrieval_mode", "keyword")
+                neighbor["is_neighbor"] = True
+                neighbor["neighbor_of"] = hit.get("content", "")[:40]
+                expanded.append(neighbor)
+                existing_ids.add(str(neighbor.get("id")))
+                neighbor_count += 1
+
+        return expanded
+
+    # -----------------------------------------------------------------------
+    # Index management
+    # -----------------------------------------------------------------------
 
     def _attach_embeddings(self, items: list[dict[str, Any]]) -> None:
         if not items:
