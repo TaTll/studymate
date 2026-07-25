@@ -66,25 +66,25 @@ function toast(msg, type) {
 // Router
 // ---------------------------------------------------------------------------
 var currentPage = '';
+var renderedPages = {};
 
 function navigate(page) {
   if (page === currentPage) return;
-  // Hide all pages
   document.querySelectorAll('[id^="page-"]').forEach(function (el) { el.style.display = 'none'; });
-  // Show target
   var target = document.getElementById('page-' + page);
   if (target) target.style.display = '';
-  // Update nav
   document.querySelectorAll('.nav-item').forEach(function (el) { el.classList.remove('active'); });
   var navEl = document.querySelector('[data-page="' + page + '"]');
   if (navEl) navEl.classList.add('active');
   currentPage = page;
-  // Render
-  if (page === 'home') renderHome();
-  else if (page === 'library') renderLibrary();
-  else if (page === 'agent') renderAgent();
-  else if (page === 'qa') renderQA();
-  else if (page === 'settings') renderSettings();
+  if (!renderedPages[page]) {
+    renderedPages[page] = true;
+    if (page === 'home') renderHome();
+    else if (page === 'library') renderLibrary();
+    else if (page === 'agent') renderAgent();
+    else if (page === 'qa') renderQA();
+    else if (page === 'settings') renderSettings();
+  }
 }
 
 // ---------------------------------------------------------------------------
