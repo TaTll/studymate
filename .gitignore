@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.py[cod]
+.streamlit/secrets.toml
+data/studymate.db
+data/chroma/
+data/uploads/
+data/ocr_cache/
+logs/
+*.log
+process_probe.txt
+.venv/
+venv/

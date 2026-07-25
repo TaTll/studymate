@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>StudyMate AI - AI Chat</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&amp;family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "primary-fixed": "#d8e2ff",
+                      "tertiary-container": "#b75b00",
+                      "on-primary-fixed": "#001a42",
+                      "on-secondary-fixed-variant": "#38485d",
+                      "on-tertiary-fixed-variant": "#723600",
+                      "inverse-on-surface": "#eff1f3",
+                      "surface-bright": "#f7f9fb",
+                      "tertiary": "#924700",
+                      "secondary-fixed-dim": "#b7c8e1",
+                      "surface-variant": "#e0e3e5",
+                      "surface-container-low": "#f2f4f6",
+                      "on-primary-fixed-variant": "#004395",
+                      "on-error": "#ffffff",
+                      "outline": "#727785",
+                      "tertiary-fixed-dim": "#ffb786",
+                      "on-tertiary-fixed": "#311400",
+                      "border-subtle": "#E2E8F0",
+                      "on-error-container": "#93000a",
+                      "primary-container": "#2170e4",
+                      "on-surface": "#191c1e",
+                      "surface-container-lowest": "#ffffff",
+                      "primary-fixed-dim": "#adc6ff",
+                      "surface-container": "#eceef0",
+                      "surface": "#f7f9fb",
+                      "error-container": "#ffdad6",
+                      "inverse-primary": "#adc6ff",
+                      "error": "#ba1a1a",
+                      "tertiary-fixed": "#ffdcc6",
+                      "surface-tint": "#005ac2",
+                      "inverse-surface": "#2d3133",
+                      "primary": "#0058be",
+                      "surface-dim": "#d8dadc",
+                      "surface-container-highest": "#e0e3e5",
+                      "on-tertiary-container": "#fffbff",
+                      "secondary": "#505f76",
+                      "on-primary": "#ffffff",
+                      "on-secondary-container": "#54647a",
+                      "secondary-fixed": "#d3e4fe",
+                      "on-primary-container": "#fefcff",
+                      "outline-variant": "#c2c6d6",
+                      "dark-border": "#334155",
+                      "on-surface-variant": "#424754",
+                      "dark-bg": "#0F172A",
+                      "on-secondary-fixed": "#0b1c30",
+                      "secondary-container": "#d0e1fb",
+                      "background": "#f7f9fb",
+                      "surface-container-high": "#e6e8ea",
+                      "dark-card": "#1E293B",
+                      "on-tertiary": "#ffffff",
+                      "on-secondary": "#ffffff",
+                      "on-background": "#191c1e"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "gutter": "1.5rem",
+                      "max-content-width": "1120px",
+                      "stack-gap": "1rem",
+                      "container-padding": "2rem",
+                      "sidebar-width": "260px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Hanken Grotesk"
+                      ],
+                      "label-md": [
+                              "JetBrains Mono"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Hanken Grotesk"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-xl": [
+                              "Hanken Grotesk"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "28px",
+                              {
+                                      "lineHeight": "36px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-xl": [
+                              "36px",
+                              {
+                                      "lineHeight": "44px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        /* Custom Scrollbar for Chat */
+        .chat-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chat-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background-color: #334155;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body class="bg-surface-container-lowest dark:bg-dark-bg text-on-surface dark:text-surface-variant font-body-md text-body-md h-screen overflow-hidden flex selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-screen w-[260px] bg-surface-container-lowest dark:bg-dark-bg border-r border-border-subtle dark:border-dark-border z-20 flex flex-col p-4 gap-stack-gap hidden md:flex">
+<div class="mb-8 px-4">
+<h1 class="font-headline-lg text-headline-lg font-bold text-primary dark:text-primary-fixed">StudyMate AI</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant dark:text-surface-variant opacity-70">Learning Workbench</p>
+</div>
+<ul class="flex flex-col gap-2 flex-grow">
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-dark-card transition-colors duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">home</span>
+<span class="font-body-md text-body-md">Home</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-dark-card transition-colors duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">library_books</span>
+<span class="font-body-md text-body-md">Library</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 bg-secondary-container dark:bg-secondary text-primary dark:text-on-primary font-semibold rounded-lg scale-[0.98] transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+<span class="font-body-md text-body-md">AI Chat</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-dark-card transition-colors duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">style</span>
+<span class="font-body-md text-body-md">Knowledge Cards</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-dark-card transition-colors duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">psychology</span>
+<span class="font-body-md text-body-md">Review Center</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-dark-card transition-colors duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">settings</span>
+<span class="font-body-md text-body-md">Settings</span>
+</a>
+</li>
+</ul>
+<div class="mt-auto border-t border-border-subtle dark:border-dark-border pt-4">
+<button class="w-full flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-dark-card transition-colors duration-200 rounded-lg">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dark_mode</span>
+<span class="font-body-md text-body-md">Dark Mode</span>
+</button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col md:ml-[260px] h-screen relative bg-[#0F172A]">
+<!-- TopAppBar -->
+<header class="fixed top-0 right-0 w-full md:w-[calc(100%-260px)] z-10 bg-surface dark:bg-dark-bg/95 backdrop-blur-sm border-b border-border-subtle dark:border-dark-border h-16 px-gutter flex justify-between items-center transition-all duration-300">
+<div class="flex items-center gap-4">
+<button class="md:hidden text-on-surface dark:text-surface-variant">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<div class="hidden sm:flex gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-sm text-label-sm" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors font-label-sm text-label-sm" href="#">Analytics</a>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+<input class="pl-10 pr-4 py-2 bg-surface-container-lowest dark:bg-dark-card border border-border-subtle dark:border-dark-border rounded-lg font-body-sm text-body-sm text-on-surface dark:text-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-64 transition-all" placeholder="Search resources..." type="text"/>
+</div>
+<button class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-border-subtle dark:border-dark-border">
+<img alt="User Profile Avatar" class="w-full h-full object-cover" data-alt="A small circular user profile avatar showing a stylized, abstract academic icon in minimal light grey and dark blue tones, clean corporate style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJLZ72KPpsGlfiCr5FqIKnFqGVb4IJ-TeKDipJVlwa10WW_63jHSX4EtqkedlF-JmIiPq5ydq6iBJQto5x4zyrElb-90l082CzY2K_yiZuNa4wlUs67owZu17KuL0Pf7_EoKqH4K4HKNZAHp4Kv36PBTrgfqQwObvPnIZdgIK-VSdmqGYDoVWty1DvviHu_ZJvDKZv_lZg7BhTHn0SCfAXFZ6WddEINBq4kNxVXbHOr24t9IjLfbTT3A"/>
+</div>
+</div>
+</header>
+<!-- Chat Stream -->
+<main class="flex-1 overflow-y-auto chat-scroll pt-24 pb-32 px-4 md:px-8 max-w-[800px] mx-auto w-full">
+<div class="flex flex-col gap-6 w-full">
+<!-- Initial Context / System Message -->
+<div class="text-center mb-4">
+<span class="font-label-md text-label-md bg-dark-card px-4 py-1.5 rounded-full text-outline-variant border border-dark-border">Context: Neuroscience 101 - Synaptic Plasticity</span>
+</div>
+<!-- AI Message -->
+<div class="flex gap-4 w-full">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed/10 border border-primary-fixed/20 flex items-center justify-center shrink-0 mt-1">
+<span class="material-symbols-outlined text-primary-fixed text-[20px]">smart_toy</span>
+</div>
+<div class="flex-1 bg-dark-card border border-dark-border rounded-xl rounded-tl-sm p-4 text-surface-variant font-body-md text-body-md">
+<p class="mb-4">Hello. I am ready to assist with your review of synaptic plasticity. What specific aspect would you like to explore first? We can discuss Long-Term Potentiation (LTP) or structural changes in dendritic spines.</p>
+</div>
+</div>
+<!-- User Message -->
+<div class="flex gap-4 w-full justify-end">
+<div class="max-w-[85%] bg-primary/20 text-primary-fixed px-5 py-3 rounded-xl rounded-tr-sm font-body-md text-body-md border border-primary/30">
+<p>Let's start with LTP. Can you summarize the role of NMDA receptors in a way that's easy to put on a flashcard?</p>
+</div>
+</div>
+<!-- AI Message with formatting and sources -->
+<div class="flex gap-4 w-full">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed/10 border border-primary-fixed/20 flex items-center justify-center shrink-0 mt-1">
+<span class="material-symbols-outlined text-primary-fixed text-[20px]">smart_toy</span>
+</div>
+<div class="flex-1 bg-dark-card border border-dark-border rounded-xl rounded-tl-sm p-5 text-surface-variant font-body-md text-body-md shadow-[0_4px_6px_-1px_rgba(0,0,0,0.2)]">
+<p class="mb-4 text-white">Here is a concise summary for your flashcard regarding NMDA receptors in Long-Term Potentiation (LTP):</p>
+<div class="bg-[#0F172A] border border-dark-border rounded-lg p-4 mb-4">
+<h4 class="font-headline-md text-headline-md text-primary-fixed mb-2">NMDA Receptor Role in LTP</h4>
+<ul class="list-disc pl-5 space-y-2">
+<li><strong>Function:</strong> Acts as a "coincidence detector."</li>
+<li><strong>Requirement 1:</strong> Needs presynaptic glutamate release.</li>
+<li><strong>Requirement 2:</strong> Needs postsynaptic depolarization (to remove the Mg2+ block).</li>
+<li><strong>Result:</strong> Allows Ca2+ influx, triggering the intracellular signaling cascades that strengthen the synapse.</li>
+</ul>
+</div>
+<div class="mt-4 pt-4 border-t border-dark-border">
+<span class="font-label-sm text-label-sm text-outline-variant uppercase tracking-wider block mb-2">Sources Referenced</span>
+<div class="flex flex-wrap gap-2">
+<button class="flex items-center gap-2 bg-[#0F172A] border border-dark-border hover:border-primary/50 transition-colors px-3 py-1.5 rounded text-xs font-label-md text-secondary-fixed-dim">
+<span class="material-symbols-outlined text-[14px]">picture_as_pdf</span>
+                                    Ch4_Synaptic_Transmission.pdf
+                                </button>
+<button class="flex items-center gap-2 bg-[#0F172A] border border-dark-border hover:border-primary/50 transition-colors px-3 py-1.5 rounded text-xs font-label-md text-secondary-fixed-dim">
+<span class="material-symbols-outlined text-[14px]">menu_book</span>
+                                    Lecture_Notes_Week3
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- User Message -->
+<div class="flex gap-4 w-full justify-end">
+<div class="max-w-[85%] bg-primary/20 text-primary-fixed px-5 py-3 rounded-xl rounded-tr-sm font-body-md text-body-md border border-primary/30">
+<p>Perfect. Convert that summary into a Knowledge Card for my deck.</p>
+</div>
+</div>
+<!-- AI Action/Loading State -->
+<div class="flex gap-4 w-full">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed/10 border border-primary-fixed/20 flex items-center justify-center shrink-0 mt-1">
+<span class="material-symbols-outlined text-primary-fixed text-[20px] animate-pulse">smart_toy</span>
+</div>
+<div class="flex-1 max-w-[fit-content] bg-dark-card border border-primary/30 rounded-xl rounded-tl-sm p-3 text-primary-fixed font-body-sm text-body-sm flex items-center gap-3">
+<div class="flex gap-1">
+<div class="w-1.5 h-1.5 rounded-full bg-primary-fixed animate-bounce" style="animation-delay: 0ms;"></div>
+<div class="w-1.5 h-1.5 rounded-full bg-primary-fixed animate-bounce" style="animation-delay: 150ms;"></div>
+<div class="w-1.5 h-1.5 rounded-full bg-primary-fixed animate-bounce" style="animation-delay: 300ms;"></div>
+</div>
+                         Generating Knowledge Card...
+                    </div>
+</div>
+</div>
+</main>
+<!-- Input Area Fixed Bottom -->
+<div class="absolute bottom-0 left-0 right-0 p-4 md:p-6 bg-gradient-to-t from-[#0F172A] via-[#0F172A] to-transparent pointer-events-none">
+<div class="max-w-[800px] mx-auto w-full pointer-events-auto">
+<div class="bg-dark-card border border-dark-border rounded-xl shadow-lg relative overflow-hidden transition-all focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/50">
+<textarea class="w-full bg-transparent border-none text-surface-variant font-body-md text-body-md p-4 pb-12 resize-none focus:ring-0 placeholder:text-outline-variant" placeholder="Ask a question or request a review task..." rows="3"></textarea>
+<div class="absolute bottom-3 left-4 flex gap-2">
+<button class="w-8 h-8 flex items-center justify-center rounded-lg text-outline-variant hover:text-primary-fixed hover:bg-dark-bg transition-colors" title="Attach Document">
+<span class="material-symbols-outlined text-[20px]">attach_file</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded-lg text-outline-variant hover:text-primary-fixed hover:bg-dark-bg transition-colors" title="Search Web">
+<span class="material-symbols-outlined text-[20px]">language</span>
+</button>
+<div class="h-8 w-[1px] bg-dark-border mx-1"></div>
+<div class="flex items-center gap-1 px-2 rounded-lg bg-[#0F172A] border border-dark-border text-xs font-label-md text-secondary-fixed-dim">
+<span class="w-2 h-2 rounded-full bg-primary-fixed inline-block"></span>
+                            StudyMate-v4
+                        </div>
+</div>
+<button class="absolute bottom-3 right-4 bg-primary hover:bg-primary/90 text-white w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">arrow_upward</span>
+</button>
+</div>
+<div class="text-center mt-2">
+<span class="font-label-sm text-[10px] text-outline-variant">AI can make mistakes. Verify important academic information.</span>
+</div>
+</div>
+</div>
+</div>
+</body></html>
