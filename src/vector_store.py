@@ -12,14 +12,68 @@ from src.database import get_setting_value, list_chunks
 from src.retrieval_modes import DEFAULT_RETRIEVAL_MODE, should_use_reranker
 
 
-TOKEN_RE = re.compile(r"[\u4e00-\u9fff]|[a-zA-Z0-9_]+")
+TOKEN_RE_CH = re.compile(r"[\u4e00-\u9fff]+")
+TOKEN_RE_EN = re.compile(r"[a-zA-Z0-9_]+")
+STOP_WORDS = {"的", "了", "是", "在", "和", "也", "就", "都", "而", "及", "与", "着", "或", "有", "为", "被", "从", "到", "让", "对",
+              "哪些", "如何", "怎么", "为什么", "可以", "能够", "应该", "需要", "什么", "这个", "那个", "其中", "之间",
+              "如果", "因为", "所以", "但是", "虽然", "不过", "然后", "并且", "而且", "或者",
+              "用于", "通过", "进行", "使用", "具有", "包括", "主要", "重要", "相关", "不同", "存在", "一个",
+              "我们", "你们", "他们", "这个", "那个", "一些", "这种", "一种", "其中", "其他"}
+
+
+def _extract_chinese_ngrams(text: str, n: int = 2) -> list[str]:
+    """Extract n-gram substrings from Chinese text blocks."""
+    chinese_blocks = TOKEN_RE_CH.findall(text.lower())
+    result = []
+    for block in chinese_blocks:
+        for i in range(len(block) - n + 1):
+            result.append(block[i:i + n])
+    return result
 
 
 def tokenize(text: str) -> list[str]:
-    return [token.lower() for token in TOKEN_RE.findall(text)]
+    """Tokenize with: English words + Chinese 2-gram substrings. Filters stop words."""
+    tokens = [t.lower() for t in TOKEN_RE_EN.findall(text)]
+    tokens.extend(_extract_chinese_ngrams(text, 2))
+    return [t for t in tokens if t not in STOP_WORDS and len(t) > 1]
+
+
+def keyword_match_ratio(query_tokens: list[str], text: str) -> float:
+    """Fraction of query tokens found in the text. Favors exact term matches."""
+    if not query_tokens:
+        return 0.0
+    text_lower = text.lower()
+    matched = sum(1 for t in query_tokens if t in text_lower)
+    return matched / len(query_tokens)
+
+
+def _keywords_tf(query_tokens: list[str], text: str) -> dict:
+    """Count how many times each query token appears in the text."""
+    text_lower = text.lower()
+    return {t: text_lower.count(t) for t in query_tokens}
+
+
+def combined_keyword_score(query: str, query_tokens: list[str], text: str) -> float:
+    """Hybrid keyword score: match ratio + phrase presence."""
+    if not query_tokens:
+        return 0.0
+    match_ratio = keyword_match_ratio(query_tokens, text)
+    query_lower = query.lower()
+    text_lower = text.lower()
+    # Boost if entire query or key sub-phrases appear verbatim
+    phrase_bonus = 0.0
+    if query_lower in text_lower:
+        phrase_bonus = 1.0
+    elif len(query_tokens) >= 3:
+        # Check if big chunks of the query appear
+        ngs = _extract_chinese_ngrams(query, 3)
+        if ngs:
+            phrase_bonus = sum(1 for ng in ngs if ng in text_lower) / len(ngs)
+    return match_ratio * 0.5 + phrase_bonus * 0.5
 
 
 def keyword_cosine_score(query_tokens: list[str], text: str) -> float:
+    """Retained for keyword-only fallback mode."""
     q = Counter(query_tokens)
     d = Counter(tokenize(text))
     if not q or not d:
@@ -130,8 +184,8 @@ class LocalVectorStore:
         scored = []
         for item in embedded:
             emb_score = vector_dot_score(query_embedding, item["embedding"])
-            kw_score = keyword_cosine_score(query_tokens, item["content"])
-            hybrid_score = emb_score * 0.55 + kw_score * 0.45
+            kw_score = combined_keyword_score(query, query_tokens, item["content"])
+            hybrid_score = emb_score * 0.50 + kw_score * 0.50
             scored.append(
                 {self._public_field_key(key): value for key, value in item.items() if key != "embedding"}
                 | {
