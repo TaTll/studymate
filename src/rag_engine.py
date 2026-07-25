@@ -7,14 +7,16 @@ from src.llm_client import LLMClient
 from src.vector_store import get_vector_store
 
 
-def answer_question(question: str, top_k: int = 5, document_id: int | None = None) -> dict[str, Any]:
+def answer_question(question: str, top_k: int = 5, document_id: int | None = None, retrieval_mode: str = "快速模式") -> dict[str, Any]:
     try:
         store = get_vector_store()
-        hits = store.search(question, top_k=top_k, document_id=document_id)
+        hits = store.search(question, top_k=top_k, document_id=document_id, retrieval_mode=retrieval_mode)
         enriched = []
         for hit in hits:
             doc = fetch_one("SELECT file_name FROM documents WHERE id = ?", (hit["document_id"],))
             enriched.append({**hit, "document_name": doc["file_name"] if doc else "未知文档"})
+
+        mode_text = enriched[0].get("retrieval_mode", retrieval_mode) if enriched else retrieval_mode
 
         llm_result = LLMClient().generate(question, enriched)
         if not llm_result.used_llm:
@@ -22,6 +24,7 @@ def answer_question(question: str, top_k: int = 5, document_id: int | None = Non
                 "record_id": None,
                 "answer": llm_result.error_message,
                 "citations": [],
+                "mode_text": mode_text,
                 "used_llm": False,
                 "error_message": llm_result.error_message,
             }
@@ -30,6 +33,7 @@ def answer_question(question: str, top_k: int = 5, document_id: int | None = Non
             "record_id": record_id,
             "answer": llm_result.answer,
             "citations": enriched,
+            "mode_text": mode_text,
             "used_llm": llm_result.used_llm,
             "error_message": llm_result.error_message,
         }

@@ -295,11 +295,16 @@ function sendQuestion() {
     var text = r.answer || r.error_message || '无回答。';
     var citHtml = '';
     if (r.citations && r.citations.length) {
-      citHtml = r.citations.slice(0, 3).map(function (c, i) {
-        return '<div class="citation"><strong>来源 ' + (i + 1) + '</strong> ' + esc(c.content || '') + ' <em style="color:var(--text-secondary)">(' + esc(c.document_name || '') + ')</em></div>';
+      var modeLabel = r.mode_text || '';
+      citHtml = '<div style="margin-top:0.75rem;font-size:0.8rem;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:0.5rem">'
+        + '检索：' + esc(modeLabel) + ' | 命中 ' + r.citations.length + ' 条 | Top ' + topK + '</div>';
+      citHtml += r.citations.map(function (c, i) {
+        var scoreText = c.score !== undefined ? ' [相关度: ' + (typeof c.score === 'number' ? c.score.toFixed(3) : c.score) + ']' : '';
+        return '<div class="citation"><strong>来源 ' + (i + 1) + scoreText + '</strong> '
+          + esc(c.content ? c.content.substring(0, 200) : '') + ' <em style="color:var(--primary)">(' + esc(c.document_name || '') + ')</em></div>';
       }).join('');
     }
-    addChatMsg('ai', text + (citHtml ? '<div style="margin-top:0.5rem">' + citHtml + '</div>' : ''));
+    addChatMsg('ai', text + (citHtml || ''));
   }).catch(function (err) {
     removeChatMsg(loadingId);
     addChatMsg('ai', '请求失败：' + err.message);

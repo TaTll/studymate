@@ -92,13 +92,13 @@ class LocalVectorStore:
         self._attach_embeddings(items)
         self._save(items)
 
-    def search(self, query: str, top_k: int = 5, document_id: int | None = None) -> list[dict[str, Any]]:
+    def search(self, query: str, top_k: int = 5, document_id: int | None = None, retrieval_mode: str | None = None) -> list[dict[str, Any]]:
         candidates = self._load()
         if document_id:
             candidates = [item for item in candidates if int(item.get("document_id", 0)) == int(document_id)]
 
-        retrieval_mode = get_setting_value("retrieval_mode", DEFAULT_RETRIEVAL_MODE)
-        reranker_enabled = should_use_reranker(retrieval_mode)
+        effective_mode = retrieval_mode or get_setting_value("retrieval_mode", DEFAULT_RETRIEVAL_MODE)
+        reranker_enabled = should_use_reranker(effective_mode)
         try:
             rerank_candidates = int(get_setting_value("rerank_candidates", str(RERANK_CANDIDATES)))
         except ValueError:
