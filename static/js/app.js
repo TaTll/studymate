@@ -218,10 +218,34 @@ function buildAgent() {
   resultEl.innerHTML = '<div class="card" style="text-align:center;padding:2rem">正在分析，请稍候...</div>';
 
   API.post('/api/agent/build', { document_id: parseInt(docId), goal: goal }).then(function (r) {
-    var stepsHtml = r.plan.steps.map(function (s) {
+    // LLM mode (快速理解/考试复习): render as text report
+    if (r.mode === 'llm' || r.mode === 'fallback') {
+      var html = '<div class="card" style="text-align:center;padding:1rem;margin-bottom:1rem">';
+      if (r.error) html += '<p style="color:var(--error)">' + esc(r.error) + '</p>';
+      html += '</div>';
+      if (r.text) {
+        html += '<div class="section"><h2>分析结果</h2><div class="report-box">' + r.text.replace(/\n/g, '\n') + '</div></div>';
+      }
+      resultEl.innerHTML = html;
+      if (!r.error && r.text) {
+        // Convert markdown-like headings
+        var box = resultEl.querySelector('.report-box');
+        if (box) box.innerHTML = box.textContent
+          .replace(/^# (.+)$/gm, '<h2>$1</h2>')
+          .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+          .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+          .replace(/^- (.+)$/gm, '<li>$1</li>')
+          .replace(/\n{2,}/g, '</p><p>')
+          .replace(/\n/g, '<br>');
+      }
+      return;
+    }
+
+    // Rule mode (论文精读)
+    var stepsHtml = r.plan ? r.plan.steps.map(function (s) {
       var cls = s.status === '已完成' || s.status === '已确认' ? 'done' : 'wait';
       return '<div class="step-item"><span class="step-badge ' + cls + '">' + esc(s.status) + '</span> <strong>' + esc(s.name) + '</strong>：' + esc(s.output) + '</div>';
-    }).join('');
+    }).join('') : '';
 
     var kpHtml = r.key_points.length ? r.key_points.map(function (p, i) {
       return '<div class="kp-item"><input type="checkbox" id="kp-' + i + '"><div class="kp-body"><strong>' + esc(p.title) + '</strong><span>' + esc(p.explanation) + '</span></div></div>';
@@ -268,8 +292,7 @@ function buildAgent() {
     }
 
     resultEl.innerHTML =
-      '<div class="section"><h2>学习计划</h2><div class="steps-list">' + stepsHtml + '</div></div>'
-      + '<div class="section"><h2>核心知识点</h2><div id="kp-list">' + kpHtml + '</div></div>'
+      '<div class="section"><h2>核心知识点</h2><div id="kp-list">' + kpHtml + '</div></div>'
       + reportHtml;
   }).catch(function (err) {
     resultEl.innerHTML = '<div class="card" style="text-align:center;padding:2rem;color:var(--error)">分析失败：' + esc(err.message) + '</div>';
