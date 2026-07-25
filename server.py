@@ -131,7 +131,14 @@ def api_delete_qa(record_id: int) -> JSONResponse:
 
 @app.get("/api/questions/recommend")
 def api_recommend_questions(document_id: int | None = None) -> JSONResponse:
-    questions = recommend_questions(document_id=document_id)
+    if document_id:
+        chunks = database.list_chunks(document_id)
+        doc = database.get_document(document_id)
+        doc_name = doc["file_name"] if doc else ""
+    else:
+        chunks = database.list_chunks()
+        doc_name = ""
+    questions = recommend_questions(chunks, document_name=doc_name, limit=3)
     return JSONResponse(questions)
 
 
