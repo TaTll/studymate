@@ -292,7 +292,7 @@ function sendQuestion() {
 
   API.post('/api/query', { question: question, document_id: docId ? parseInt(docId) : null, top_k: topK, retrieval_mode: mode }).then(function (r) {
     removeChatMsg(loadingId);
-    var text = r.answer || r.error_message || '无回答。';
+    var text = r.answer ? renderMarkdown(r.answer) : (r.error_message || '无回答。');
     var citHtml = '';
     if (r.citations && r.citations.length) {
       var modeLabel = r.mode_text || '';
@@ -403,28 +403,68 @@ function escAttr(s) {
 }
 
 function renderMarkdown(text) {
-  var escaped = esc(text);
-  // Headings
-  escaped = escaped.replace(/^### (.+)$/gm, '<h4>$1</h4>');
-  escaped = escaped.replace(/^## (.+)$/gm, '<h3>$1</h3>');
-  escaped = escaped.replace(/^# (.+)$/gm, '<h2>$1</h2>');
-  // Bold
-  escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  // Inline code (LaTeX formulas use backtick)
-  escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // List items
-  escaped = escaped.replace(/^- (.+)$/gm, '<li>$1</li>');
-  escaped = escaped.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
-  // Numbered lists
-  escaped = escaped.replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>');
-  escaped = escaped.replace(/(<li>.*<\/li>\n?)+/g, function(m) {
-    return m.indexOf('<ul>') === 0 ? m : '<ol>' + m + '</ol>';
-  });
-  // Double newlines to paragraphs
-  escaped = escaped.replace(/\n\n+/g, '</p><p>');
-  // Single newlines to <br>
-  escaped = escaped.replace(/\n/g, '<br>');
-  return '<p>' + escaped + '</p>';
+  if (!text) return '';
+  var lines = esc(text).split('\n');
+  var result = [];
+  var inList = false;
+  var inNumList = false;
+  var inPara = false;
+
+  function closeLists() {
+    if (inList) { result.push('</ul>'); inList = false; }
+    if (inNumList) { result.push('</ol>'); inNumList = false; }
+  }
+
+  function closePara() {
+    if (inPara) { result.push('</p>'); inPara = false; }
+  }
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (!line.trim()) {
+      closeLists();
+      closePara();
+      continue;
+    }
+
+    // Headings
+    var heading = line.match(/^### (.+)$/);
+    if (heading) { closeLists(); closePara(); result.push('<h4>' + fmtInline(heading[1]) + '</h4>'); continue; }
+    heading = line.match(/^## (.+)$/);
+    if (heading) { closeLists(); closePara(); result.push('<h3>' + fmtInline(heading[1]) + '</h3>'); continue; }
+    heading = line.match(/^# (.+)$/);
+    if (heading) { closeLists(); closePara(); result.push('<h2>' + fmtInline(heading[1]) + '</h2>'); continue; }
+
+    // Numbered list
+    var numItem = line.match(/^\d+\.\s+(.+)$/);
+    if (numItem) {
+      if (inList) { result.push('</ul>'); inList = false; }
+      if (!inNumList) { result.push('<ol>'); inNumList = true; }
+      result.push('<li>' + fmtInline(numItem[1]) + '</li>');
+      continue;
+    }
+
+    // Bullet list
+    var bullet = line.match(/^- (.+)$/);
+    if (bullet) {
+      if (inNumList) { result.push('</ol>'); inNumList = false; }
+      if (!inList) { result.push('<ul>'); inList = true; }
+      result.push('<li>' + fmtInline(bullet[1]) + '</li>');
+      continue;
+    }
+
+    // Regular paragraph
+    closeLists();
+    if (!inPara) { result.push('<p>'); inPara = true; }
+    result.push(fmtInline(line) + '<br>');
+  }
+  closeLists();
+  closePara();
+  return result.join('\n');
+}
+
+function fmtInline(text) {
+  return text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
 // ---------------------------------------------------------------------------
