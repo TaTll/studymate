@@ -291,29 +291,41 @@ function sendQuestion() {
   var loadingId = addChatMsg('ai', '正在思考...', true);
 
   API.post('/api/query', { question: question, document_id: docId ? parseInt(docId) : null, top_k: topK, retrieval_mode: mode }).then(function (r) {
-    removeChatMsg(loadingId);
-    var text = r.answer ? renderMarkdown(r.answer) : (r.error_message || '无回答。');
-    var citHtml = '';
-    if (r.citations && r.citations.length) {
-      var modeLabel = r.mode_text || '';
-      var mainHits = r.citations.filter(function(c) { return !c.is_neighbor; }).length;
-      var nbHits = r.citations.length - mainHits;
-      var nbText = nbHits > 0 ? '（含 ' + nbHits + ' 条邻块扩展）' : '';
-      citHtml = '<div style="margin-top:0.75rem;font-size:0.8rem;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:0.5rem">'
-        + '检索：' + esc(modeLabel) + ' | 命中 ' + mainHits + ' 条' + nbText + '</div>';
-      citHtml += r.citations.map(function (c, i) {
-        var parts = [];
-        if (c.embedding_score !== undefined) parts.push('语义: ' + c.embedding_score.toFixed(3));
-        if (c.keyword_score !== undefined) parts.push('词频: ' + c.keyword_score.toFixed(3));
-        if (c.score !== undefined && c.embedding_score === undefined) parts.push('相关度: ' + (typeof c.score === 'number' ? c.score.toFixed(3) : c.score));
-        var scoreText = parts.length ? ' [' + parts.join(', ') + ']' : '';
-        var nbClass = c.is_neighbor ? ' style="opacity:0.65;border-left:3px solid var(--primary)"' : '';
-        var nbLabel = c.is_neighbor ? ' [邻块]' : '';
-        return '<div class="citation"' + nbClass + '><strong>来源 ' + (i + 1) + scoreText + nbLabel + '</strong> '
-          + esc(c.content ? c.content.substring(0, 200) : '') + ' <em style="color:var(--primary)">(' + esc(c.document_name || '') + ')</em></div>';
-      }).join('');
+    try {
+      removeChatMsg(loadingId);
+      var answerText = '';
+      if (r.answer) {
+        answerText = renderMarkdown(r.answer);
+        if (!answerText) answerText = '<p>' + esc(r.answer) + '</p>';
+      } else if (r.error_message) {
+        answerText = '<p style="color:var(--error)">' + esc(r.error_message) + '</p>';
+      } else {
+        answerText = '<p>无回答。</p>';
+      }
+      var citHtml = '';
+      if (r.citations && r.citations.length) {
+        var modeLabel = r.mode_text || '';
+        var mainHits = r.citations.filter(function(c) { return !c.is_neighbor; }).length;
+        var nbHits = r.citations.length - mainHits;
+        var nbText = nbHits > 0 ? '（含 ' + nbHits + ' 条邻块扩展）' : '';
+        citHtml = '<div style="margin-top:0.75rem;font-size:0.8rem;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:0.5rem">'
+          + '检索：' + esc(modeLabel) + ' | 命中 ' + mainHits + ' 条' + nbText + '</div>';
+        citHtml += r.citations.map(function (c, i) {
+          var parts = [];
+          if (c.embedding_score != null) parts.push('语义: ' + Number(c.embedding_score).toFixed(3));
+          if (c.keyword_score != null) parts.push('词频: ' + Number(c.keyword_score).toFixed(3));
+          if (c.score != null && c.embedding_score == null) parts.push('相关度: ' + Number(c.score).toFixed(3));
+          var scoreText = parts.length ? ' [' + parts.join(', ') + ']' : '';
+          var nbLabel = c.is_neighbor ? ' [邻块]' : '';
+          return '<div class="citation"' + (c.is_neighbor ? ' style="opacity:0.65;border-left:3px solid var(--primary)"' : '') + '><strong>来源 ' + (i + 1) + scoreText + nbLabel + '</strong> '
+            + esc(String(c.content || '').substring(0, 200)) + ' <em style="color:var(--primary)">(' + esc(c.document_name || '') + ')</em></div>';
+        }).join('');
+      }
+      addChatMsg('ai', answerText + (citHtml || ''));
+    } catch (e) {
+      removeChatMsg(loadingId);
+      addChatMsg('ai', '<p style="color:var(--error)">渲染失败：' + esc(e.message) + '</p><p>' + esc(r.answer || '').substring(0, 500) + '</p>');
     }
-    addChatMsg('ai', text + (citHtml || ''));
   }).catch(function (err) {
     removeChatMsg(loadingId);
     addChatMsg('ai', '请求失败：' + err.message);
