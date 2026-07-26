@@ -53,6 +53,39 @@
   <div id="page-settings" style="display:none"></div>
 </main>
 
+<button id="panel-toggle" class="btn-icon" title="模型配置">&#9881;</button>
+
+<aside id="model-panel">
+  <div class="panel-header">
+    <span>模型配置</span>
+    <button id="panel-close" class="btn-icon">&times;</button>
+  </div>
+  <div class="panel-body">
+    <div class="panel-card">
+      <h4>LLM 模型</h4>
+      <div class="form-group-sm"><label>API Key</label><input type="password" id="mp-llm-key" placeholder="DeepSeek API Key"></div>
+      <div class="form-group-sm"><label>模型名</label><input id="mp-llm-model" placeholder="deepseek-chat"></div>
+      <div class="form-group-sm"><label>Base URL</label><input id="mp-llm-url" placeholder="https://api.deepseek.com"></div>
+      <button class="btn btn-primary btn-sm" onclick="saveModelConfig('llm')">保存</button>
+    </div>
+    <div class="panel-card">
+      <h4>Embedding 模型</h4>
+      <div class="form-group-sm"><label>模型</label><input id="mp-emb-model" placeholder="text-embedding-v3"></div>
+      <div class="form-group-sm"><label>API Key</label><input type="password" id="mp-emb-key" placeholder="DashScope API Key"></div>
+      <button class="btn btn-primary btn-sm" onclick="saveModelConfig('emb')">保存</button>
+    </div>
+    <div class="panel-card">
+      <h4>Reranker 模型</h4>
+      <div class="form-group-sm"><label>模型</label><input id="mp-rerank-model" placeholder="BAAI/bge-reranker-base"></div>
+      <button class="btn btn-primary btn-sm" onclick="saveModelConfig('rerank')">保存</button>
+    </div>
+    <div class="panel-card">
+      <h4>索引管理</h4>
+      <button class="btn btn-sm" onclick="rebuildIndex()">重建索引</button>
+    </div>
+  </div>
+</aside>
+
 <script src="/js/app.js"></script>
 </body>
 </html>

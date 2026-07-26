@@ -480,10 +480,59 @@ function fmtInline(text) {
 }
 
 // ---------------------------------------------------------------------------
+// Model Panel
+// ---------------------------------------------------------------------------
+var panelOpen = false;
+
+function initPanel() {
+  document.getElementById('panel-toggle').addEventListener('click', function () {
+    panelOpen = !panelOpen;
+    var panel = document.getElementById('model-panel');
+    if (panelOpen) { panel.classList.add('open'); this.classList.add('hidden'); }
+    else { panel.classList.remove('open'); this.classList.remove('hidden'); }
+  });
+  document.getElementById('panel-close').addEventListener('click', function () {
+    panelOpen = false;
+    document.getElementById('model-panel').classList.remove('open');
+    document.getElementById('panel-toggle').classList.remove('hidden');
+  });
+  loadPanelConfig();
+}
+
+function loadPanelConfig() {
+  API.get('/api/settings').then(function (s) {
+    document.getElementById('mp-llm-key').value = s.api_key || '';
+    document.getElementById('mp-llm-model').value = s.model_name || '';
+    document.getElementById('mp-llm-url').value = s.base_url || '';
+    document.getElementById('mp-emb-model').value = s.embedding_model || 'text-embedding-v3';
+    document.getElementById('mp-emb-key').value = s.embedding_api_key || '';
+    document.getElementById('mp-rerank-model').value = s.reranker_model || 'BAAI/bge-reranker-base';
+  }).catch(function () {});
+}
+
+function saveModelConfig(type) {
+  var settings = [];
+  if (type === 'llm') {
+    settings.push({ key: 'api_key', value: document.getElementById('mp-llm-key').value });
+    settings.push({ key: 'model_name', value: document.getElementById('mp-llm-model').value });
+    settings.push({ key: 'base_url', value: document.getElementById('mp-llm-url').value });
+  } else if (type === 'emb') {
+    settings.push({ key: 'embedding_model', value: document.getElementById('mp-emb-model').value });
+    settings.push({ key: 'embedding_api_key', value: document.getElementById('mp-emb-key').value });
+  } else if (type === 'rerank') {
+    settings.push({ key: 'reranker_model', value: document.getElementById('mp-rerank-model').value });
+  }
+  Promise.all(settings.map(function (s) { return API.post('/api/settings', s); }))
+    .then(function () { toast(type === 'llm' ? 'LLM 配置已保存' : type === 'emb' ? 'Embedding 配置已保存' : 'Reranker 配置已保存'); })
+    .catch(function (err) { toast(err.message, 'error'); });
+}
+
+// ---------------------------------------------------------------------------
 // Init
 // ---------------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', function () {
   initTheme();
+  initPanel();
   document.querySelectorAll('.nav-item').forEach(function (el) {
     el.addEventListener('click', function () { navigate(this.dataset.page); });
   });

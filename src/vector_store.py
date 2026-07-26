@@ -12,6 +12,11 @@ from src.database import get_setting_value, list_chunks
 from src.retrieval_modes import DEFAULT_RETRIEVAL_MODE, should_use_reranker
 
 
+def _embed_api_key() -> str:
+    saved = get_setting_value("embedding_api_key", "").strip()
+    return saved or DASHSCOPE_API_KEY
+
+
 TOKEN_RE_CH = re.compile(r"[\u4e00-\u9fff]+")
 TOKEN_RE_EN = re.compile(r"[a-zA-Z0-9_]+")
 STOP_WORDS = {"的", "了", "是", "在", "和", "也", "就", "都", "而", "及", "与", "着", "或", "有", "为", "被", "从", "到", "让", "对",
@@ -98,7 +103,7 @@ def _encode_texts_api(texts: list[str]) -> list[list[float]]:
         batch = texts[i:i + BATCH]
         resp = requests.post(
             "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding",
-            headers={"Authorization": f"Bearer {DASHSCOPE_API_KEY}", "Content-Type": "application/json"},
+            headers={"Authorization": f"Bearer {_embed_api_key()}", "Content-Type": "application/json"},
             json={"model": "text-embedding-v3", "input": {"texts": batch}, "parameters": {"text_type": "document"}},
             timeout=60,
         )
@@ -107,7 +112,7 @@ def _encode_texts_api(texts: list[str]) -> list[list[float]]:
             time.sleep(2)
             resp = requests.post(
                 "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding",
-                headers={"Authorization": f"Bearer {DASHSCOPE_API_KEY}", "Content-Type": "application/json"},
+                headers={"Authorization": f"Bearer {_embed_api_key()}", "Content-Type": "application/json"},
                 json={"model": "text-embedding-v3", "input": {"texts": batch}, "parameters": {"text_type": "document"}},
                 timeout=60,
             )
@@ -124,7 +129,7 @@ def _encode_query_api(query: str) -> list[float]:
     import requests
     resp = requests.post(
         "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding",
-        headers={"Authorization": f"Bearer {DASHSCOPE_API_KEY}", "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {_embed_api_key()}", "Content-Type": "application/json"},
         json={"model": "text-embedding-v3", "input": {"texts": [query]}, "parameters": {"text_type": "query"}},
         timeout=30,
     )

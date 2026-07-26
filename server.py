@@ -196,7 +196,7 @@ def api_build_agent(payload: dict) -> JSONResponse:
 
 @app.get("/api/settings")
 def api_get_settings() -> JSONResponse:
-    keys = ["api_key", "model_name", "base_url", "learning_mode", "retrieval_mode", "top_k"]
+    keys = ["api_key", "model_name", "base_url", "learning_mode", "retrieval_mode", "top_k", "embedding_model", "embedding_api_key", "reranker_model"]
     result = {}
     for key in keys:
         result[key] = database.get_setting_value(key, "")
