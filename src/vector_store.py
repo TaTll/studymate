@@ -7,7 +7,7 @@ from collections import Counter
 from functools import lru_cache
 from typing import Any
 
-from src.config import CHROMA_DIR, EMBEDDING_MODEL, RERANK_CANDIDATES, RERANKER_MODEL, ensure_directories
+from src.config import CHROMA_DIR, DASHSCOPE_API_KEY, EMBEDDING_MODEL, RERANK_CANDIDATES, RERANKER_MODEL, ensure_directories
 from src.database import get_setting_value, list_chunks
 from src.retrieval_modes import DEFAULT_RETRIEVAL_MODE, should_use_reranker
 
@@ -89,19 +89,49 @@ def vector_dot_score(left: list[float], right: list[float]) -> float:
     return sum(a * b for a, b in zip(left, right))
 
 
-@lru_cache(maxsize=1)
-def _load_embedding_model():
-    from sentence_transformers import SentenceTransformer
-    try:
-        return SentenceTransformer(EMBEDDING_MODEL, local_files_only=True)
-    except Exception:
-        return SentenceTransformer(EMBEDDING_MODEL)
+def _encode_texts_api(texts: list[str]) -> list[list[float]]:
+    """Encode texts via DashScope text-embedding-v3 API. Batching up to 10 texts per call."""
+    import requests
+    BATCH = 10
+    all_embeddings: list[list[float]] = []
+    for i in range(0, len(texts), BATCH):
+        batch = texts[i:i + BATCH]
+        resp = requests.post(
+            "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding",
+            headers={"Authorization": f"Bearer {DASHSCOPE_API_KEY}", "Content-Type": "application/json"},
+            json={"model": "text-embedding-v3", "input": {"texts": batch}, "parameters": {"text_type": "document"}},
+            timeout=60,
+        )
+        if resp.status_code == 429:
+            import time
+            time.sleep(2)
+            resp = requests.post(
+                "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding",
+                headers={"Authorization": f"Bearer {DASHSCOPE_API_KEY}", "Content-Type": "application/json"},
+                json={"model": "text-embedding-v3", "input": {"texts": batch}, "parameters": {"text_type": "document"}},
+                timeout=60,
+            )
+        if not resp.ok:
+            raise RuntimeError(f"Embedding API {resp.status_code}: {resp.text[:200]}")
+        data = resp.json()
+        for emb in data["output"]["embeddings"]:
+            all_embeddings.append([float(v) for v in emb["embedding"]])
+    return all_embeddings
 
 
-def _encode_texts(texts: list[str]) -> list[list[float]]:
-    model = _load_embedding_model()
-    embeddings = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-    return [[float(value) for value in embedding] for embedding in embeddings]
+def _encode_query_api(query: str) -> list[float]:
+    """Encode a single query via DashScope API with query text_type."""
+    import requests
+    resp = requests.post(
+        "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding",
+        headers={"Authorization": f"Bearer {DASHSCOPE_API_KEY}", "Content-Type": "application/json"},
+        json={"model": "text-embedding-v3", "input": {"texts": [query]}, "parameters": {"text_type": "query"}},
+        timeout=30,
+    )
+    if not resp.ok:
+        raise RuntimeError(f"Embedding API {resp.status_code}: {resp.text[:200]}")
+    data = resp.json()
+    return [float(v) for v in data["output"]["embeddings"][0]["embedding"]]
 
 
 @lru_cache(maxsize=1)
@@ -111,7 +141,6 @@ def _load_reranker_model():
 
 
 def warm_up_models(use_reranker: bool = False) -> None:
-    _load_embedding_model()
     if use_reranker:
         _load_reranker_model()
 
@@ -176,7 +205,7 @@ class LocalVectorStore:
         if not embedded:
             return []
         try:
-            query_embedding = _encode_texts([query])[0]
+            query_embedding = _encode_query_api(query)
         except Exception:
             return []
 
@@ -293,10 +322,7 @@ class LocalVectorStore:
     def _attach_embeddings(self, items: list[dict[str, Any]]) -> None:
         if not items:
             return
-        try:
-            embeddings = _encode_texts([item["content"] for item in items])
-        except Exception:
-            return
+        embeddings = _encode_texts_api([item["content"] for item in items])
         for item, embedding in zip(items, embeddings):
             item["embedding"] = embedding
             item["embedding_model"] = EMBEDDING_MODEL
