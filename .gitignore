@@ -11,3 +11,5 @@ logs/
 process_probe.txt
 .venv/
 venv/
+scripts/test_*.py
+scripts/quick_test.py
